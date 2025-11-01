@@ -1,0 +1,500 @@
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# Project source code URL: https://github.com/TeamPiped/Piped
+
+########################################################################
+#                                                                      #
+# common                                                               #
+#                                                                      #
+########################################################################
+
+piped_enabled: true
+
+piped_identifier: piped
+
+piped_base_path: "/{{ piped_identifier }}"
+
+piped_uid: ""
+piped_gid: ""
+
+# Specify URI scheme for Piped (http or https)
+piped_scheme: https
+
+# The hostname at which the Piped frontend is served.
+piped_frontend_hostname: ""
+
+# The hostname at which the Piped backend API is served.
+piped_backend_hostname: ""
+
+# The hostname at which the Piped proxy is served.
+piped_proxy_hostname: ""
+
+# The path at which Piped is exposed.
+# This value must either be `/` or not end with a slash (e.g. `/piped`).
+piped_path_prefix: /
+
+# Database configuration
+piped_database_hostname: "{{ piped_postgres_identifier if piped_postgres_enabled else '' }}"
+piped_database_port: 5432
+piped_database_username: piped
+piped_database_password: ""
+piped_database_name: piped
+piped_database_sslmode: disable
+
+########################################################################
+#                                                                      #
+# /common                                                              #
+#                                                                      #
+########################################################################
+
+########################################################################
+#                                                                      #
+# postgres                                                             #
+#                                                                      #
+########################################################################
+
+piped_postgres_enabled: true
+
+piped_postgres_identifier: "{{ piped_identifier }}-postgres"
+
+piped_postgres_base_path: "{{ piped_base_path }}/postgres"
+
+piped_postgres_data_path: "{{ piped_postgres_base_path }}/data"
+
+piped_postgres_container_image: "{{ piped_postgres_container_image_registry_prefix }}pgautoupgrade/pgautoupgrade:{{ piped_postgres_container_image_tag }}"
+piped_postgres_container_image_tag: "16-alpine"
+piped_postgres_container_image_registry_prefix: docker.io/
+piped_postgres_container_image_force_pull: "{{ piped_postgres_container_image.endswith(':latest') }}"
+
+piped_postgres_container_network: "{{ piped_identifier }}"
+
+piped_postgres_container_additional_networks: "{{ piped_postgres_container_additional_networks_default + piped_postgres_container_additional_networks_auto + piped_postgres_container_additional_networks_custom }}"
+piped_postgres_container_additional_networks_default: []
+piped_postgres_container_additional_networks_auto: []
+piped_postgres_container_additional_networks_custom: []
+
+# A list of extra arguments to pass to the container
+piped_postgres_container_extra_arguments: []
+
+# Controls whether the Postgres container exposes its port (tcp/5432 in the container).
+piped_postgres_container_postgres_bind_port: ""
+
+# A list of additional "volumes" to mount in the container.
+piped_postgres_container_additional_volumes: []
+
+# A list of extra arguments to pass to the postgres process
+piped_postgres_process_extra_arguments: []
+
+piped_postgres_environment_variables_default_env: |
+  POSTGRES_DB={{ piped_database_name }}
+  POSTGRES_USER={{ piped_database_username }}
+  POSTGRES_PASSWORD={{ piped_database_password }}
+
+piped_postgres_environment_variables_extension_env: ""
+
+piped_postgres_environment_variables_additional_env: ""
+
+piped_postgres_environment_variables_env: "{{ piped_postgres_environment_variables_default_env + piped_postgres_environment_variables_extension_env + piped_postgres_environment_variables_additional_env }}"
+
+# A list of labels for the postgres container
+piped_postgres_container_labels: []
+
+piped_postgres_systemd_required_services_list: "{{ piped_postgres_systemd_required_services_list_default + piped_postgres_systemd_required_services_list_auto + piped_postgres_systemd_required_services_list_custom }}"
+piped_postgres_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+piped_postgres_systemd_required_services_list_auto: []
+piped_postgres_systemd_required_services_list_custom: []
+
+piped_postgres_systemd_wanted_services_list: "{{ piped_postgres_systemd_wanted_services_list_default + piped_postgres_systemd_wanted_services_list_auto + piped_postgres_systemd_wanted_services_list_custom }}"
+piped_postgres_systemd_wanted_services_list_default: []
+piped_postgres_systemd_wanted_services_list_auto: []
+piped_postgres_systemd_wanted_services_list_custom: []
+
+########################################################################
+#                                                                      #
+# /postgres                                                            #
+#                                                                      #
+########################################################################
+
+########################################################################
+#                                                                      #
+# backend                                                              #
+#                                                                      #
+########################################################################
+
+piped_backend_enabled: true
+
+piped_backend_identifier: "{{ piped_identifier }}-backend"
+
+piped_backend_base_path: "{{ piped_base_path }}/backend"
+
+piped_backend_config_path: "{{ piped_backend_base_path }}/config"
+
+piped_backend_container_image: "{{ piped_backend_container_image_registry_prefix }}1337kavin/piped:{{ piped_backend_container_image_tag }}"
+piped_backend_container_image_tag: latest
+piped_backend_container_image_registry_prefix: docker.io/
+piped_backend_container_image_force_pull: "{{ piped_backend_container_image.endswith(':latest') }}"
+
+# The HTTP port used internally (in the container) by the backend component
+piped_backend_http_port: 8080
+
+piped_backend_container_network: "{{ piped_identifier }}"
+
+piped_backend_container_additional_networks: "{{ piped_backend_container_additional_networks_default + piped_backend_container_additional_networks_auto + piped_backend_container_additional_networks_custom }}"
+piped_backend_container_additional_networks_default: []
+piped_backend_container_additional_networks_auto: []
+piped_backend_container_additional_networks_custom: []
+
+# piped_backend_container_labels_traefik_enabled controls whether labels to assist a Traefik reverse-proxy will be attached to the container.
+# See `../templates/backend/labels.j2` for details.
+#
+# To inject your own other container labels, see `piped_backend_container_labels_additional_labels`.
+piped_backend_container_labels_traefik_enabled: true
+piped_backend_container_labels_traefik_docker_network: "{{ piped_backend_container_network }}"
+piped_backend_container_labels_traefik_hostname: "{{ piped_backend_hostname }}"
+# The path prefix must either be `/` or not end with a slash (e.g. `/piped`).
+piped_backend_container_labels_traefik_path_prefix: "{{ piped_path_prefix }}"
+piped_backend_container_labels_traefik_rule: "Host(`{{ piped_backend_container_labels_traefik_hostname }}`)"
+piped_backend_container_labels_traefik_entrypoints: web-secure
+piped_backend_container_labels_traefik_tls: "{{ piped_backend_container_labels_traefik_entrypoints != 'web' }}"
+piped_backend_container_labels_traefik_tls_certResolver: default
+
+# Controls which additional headers to attach to all HTTP responses.
+# To add your own custom response headers, use `piped_backend_container_labels_traefik_additional_response_headers_custom`
+piped_backend_container_labels_traefik_additional_response_headers: "{{ piped_backend_container_labels_traefik_additional_response_headers_auto | combine(piped_backend_container_labels_traefik_additional_response_headers_custom) }}"
+piped_backend_container_labels_traefik_additional_response_headers_auto: {}
+piped_backend_container_labels_traefik_additional_response_headers_custom: {}
+
+# piped_backend_container_labels_additional_labels contains a multiline string with additional labels to add to the container label file.
+# See `../templates/backend/labels.j2` for details.
+#
+# Example:
+# piped_backend_container_labels_additional_labels: |
+#   my.label=1
+#   another.label="here"
+piped_backend_container_labels_additional_labels: ""
+
+# A list of extra arguments to pass to the container
+piped_backend_container_extra_arguments: []
+
+# Controls whether the container exposes its HTTP port.
+piped_backend_container_http_host_bind_port: ""
+
+# A list of additional "volumes" to mount in the container.
+piped_backend_container_additional_volumes: []
+
+piped_backend_systemd_required_services_list: "{{ piped_backend_systemd_required_services_list_default + piped_backend_systemd_required_services_list_auto + piped_backend_systemd_required_services_list_custom }}"
+piped_backend_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+piped_backend_systemd_required_services_list_auto: "{{ ([piped_postgres_identifier + '.service'] if piped_postgres_enabled else []) }}"
+piped_backend_systemd_required_services_list_custom: []
+
+piped_backend_systemd_wanted_services_list: "{{ piped_backend_systemd_wanted_services_list_default + piped_backend_systemd_wanted_services_list_auto + piped_backend_systemd_wanted_services_list_custom }}"
+piped_backend_systemd_wanted_services_list_default: []
+piped_backend_systemd_wanted_services_list_auto: []
+piped_backend_systemd_wanted_services_list_custom: []
+
+# Backend configuration (config.properties)
+piped_backend_config_port: "{{ piped_backend_http_port }}"
+piped_backend_config_http_workers: 2
+
+# CAPTCHA Configuration
+piped_backend_config_captcha_base_url: "https://api.capmonster.cloud/"
+piped_backend_config_captcha_api_key: ""
+
+# API and Frontend URLs
+piped_backend_config_api_url: "{{ piped_scheme }}://{{ piped_backend_hostname }}"
+piped_backend_config_frontend_url: "{{ piped_scheme }}://{{ piped_frontend_hostname }}"
+piped_backend_config_proxy_part: "{{ piped_scheme }}://{{ piped_proxy_hostname }}"
+
+# Security and Features
+piped_backend_config_compromised_password_check: true
+piped_backend_config_disable_registration: false
+piped_backend_config_feed_retention: 30
+piped_backend_config_disable_timers: false
+piped_backend_config_disable_server: false
+piped_backend_config_disable_lbry: false
+piped_backend_config_disable_ryd: false
+piped_backend_config_subscriptions_expiry: 30
+piped_backend_config_consent_cookie: true
+
+# External Services
+piped_backend_config_ryd_proxy_url: "https://ryd-proxy.kavin.rocks"
+piped_backend_config_sponsorblock_servers: "https://sponsor.ajay.app,https://sponsorblock.kavin.rocks"
+
+# BG Helper
+piped_backend_config_bg_helper_url: "http://{{ piped_bg_helper_identifier }}:3000"
+
+# Matrix Configuration (optional)
+piped_backend_config_matrix_server: "https://matrix-client.matrix.org"
+piped_backend_config_matrix_token: ""
+
+# Sentry DSN (optional)
+piped_backend_config_sentry_dsn: ""
+
+# Geo Restriction Checker (optional)
+piped_backend_config_geo_restriction_checker_url: ""
+
+# S3 Configuration (optional)
+piped_backend_config_s3_endpoint: ""
+piped_backend_config_s3_access_key: ""
+piped_backend_config_s3_secret_key: ""
+piped_backend_config_s3_bucket: ""
+
+# HTTP Proxy (optional)
+piped_backend_config_http_proxy: ""
+
+# Frontend configuration (optional)
+piped_backend_config_frontend_status_page_url: ""
+piped_backend_config_frontend_donation_url: ""
+
+########################################################################
+#                                                                      #
+# /backend                                                             #
+#                                                                      #
+########################################################################
+
+########################################################################
+#                                                                      #
+# frontend                                                             #
+#                                                                      #
+########################################################################
+
+piped_frontend_enabled: true
+
+piped_frontend_identifier: "{{ piped_identifier }}-frontend"
+
+piped_frontend_base_path: "{{ piped_base_path }}/frontend"
+
+piped_frontend_container_image: "{{ piped_frontend_container_image_registry_prefix }}1337kavin/piped-frontend:{{ piped_frontend_container_image_tag }}"
+piped_frontend_container_image_tag: latest
+piped_frontend_container_image_registry_prefix: docker.io/
+piped_frontend_container_image_force_pull: "{{ piped_frontend_container_image.endswith(':latest') }}"
+
+# The HTTP port used internally (in the container) by the frontend component
+piped_frontend_http_port: 80
+
+piped_frontend_container_network: "{{ piped_identifier }}"
+
+piped_frontend_container_additional_networks: "{{ piped_frontend_container_additional_networks_default + piped_frontend_container_additional_networks_auto + piped_frontend_container_additional_networks_custom }}"
+piped_frontend_container_additional_networks_default: []
+piped_frontend_container_additional_networks_auto: []
+piped_frontend_container_additional_networks_custom: []
+
+# piped_frontend_container_labels_traefik_enabled controls whether labels to assist a Traefik reverse-proxy will be attached to the container.
+# See `../templates/frontend/labels.j2` for details.
+#
+# To inject your own other container labels, see `piped_frontend_container_labels_additional_labels`.
+piped_frontend_container_labels_traefik_enabled: true
+piped_frontend_container_labels_traefik_docker_network: "{{ piped_frontend_container_network }}"
+piped_frontend_container_labels_traefik_hostname: "{{ piped_frontend_hostname }}"
+# The path prefix must either be `/` or not end with a slash (e.g. `/piped`).
+piped_frontend_container_labels_traefik_path_prefix: "{{ piped_path_prefix }}"
+piped_frontend_container_labels_traefik_rule: "Host(`{{ piped_frontend_container_labels_traefik_hostname }}`)"
+piped_frontend_container_labels_traefik_entrypoints: web-secure
+piped_frontend_container_labels_traefik_tls: "{{ piped_frontend_container_labels_traefik_entrypoints != 'web' }}"
+piped_frontend_container_labels_traefik_tls_certResolver: default
+
+# Controls which additional headers to attach to all HTTP responses.
+# To add your own custom response headers, use `piped_frontend_container_labels_traefik_additional_response_headers_custom`
+piped_frontend_container_labels_traefik_additional_response_headers: "{{ piped_frontend_container_labels_traefik_additional_response_headers_auto | combine(piped_frontend_container_labels_traefik_additional_response_headers_custom) }}"
+piped_frontend_container_labels_traefik_additional_response_headers_auto: {}
+piped_frontend_container_labels_traefik_additional_response_headers_custom: {}
+
+# piped_frontend_container_labels_additional_labels contains a multiline string with additional labels to add to the container label file.
+# See `../templates/frontend/labels.j2` for details.
+#
+# Example:
+# piped_frontend_container_labels_additional_labels: |
+#   my.label=1
+#   another.label="here"
+piped_frontend_container_labels_additional_labels: ""
+
+# A list of extra arguments to pass to the container
+piped_frontend_container_extra_arguments: []
+
+# Controls whether the container exposes its HTTP port.
+piped_frontend_container_http_host_bind_port: ""
+
+# A list of additional "volumes" to mount in the container.
+piped_frontend_container_additional_volumes: []
+
+piped_frontend_systemd_required_services_list: "{{ piped_frontend_systemd_required_services_list_default + piped_frontend_systemd_required_services_list_auto + piped_frontend_systemd_required_services_list_custom }}"
+piped_frontend_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+piped_frontend_systemd_required_services_list_auto: "{{ ([piped_backend_identifier + '.service'] if piped_backend_enabled else []) }}"
+piped_frontend_systemd_required_services_list_custom: []
+
+piped_frontend_systemd_wanted_services_list: "{{ piped_frontend_systemd_wanted_services_list_default + piped_frontend_systemd_wanted_services_list_auto + piped_frontend_systemd_wanted_services_list_custom }}"
+piped_frontend_systemd_wanted_services_list_default: []
+piped_frontend_systemd_wanted_services_list_auto: []
+piped_frontend_systemd_wanted_services_list_custom: []
+
+# Frontend environment variables
+piped_frontend_environment_variables_default_env: |
+  BACKEND_HOSTNAME={{ piped_backend_hostname }}
+
+piped_frontend_environment_variables_extension_env: ""
+
+piped_frontend_environment_variables_additional_env: ""
+
+piped_frontend_environment_variables_env: "{{ piped_frontend_environment_variables_default_env + piped_frontend_environment_variables_extension_env + piped_frontend_environment_variables_additional_env }}"
+
+########################################################################
+#                                                                      #
+# /frontend                                                            #
+#                                                                      #
+########################################################################
+
+########################################################################
+#                                                                      #
+# proxy                                                                #
+#                                                                      #
+########################################################################
+
+piped_proxy_enabled: true
+
+piped_proxy_identifier: "{{ piped_identifier }}-proxy"
+
+piped_proxy_base_path: "{{ piped_base_path }}/proxy"
+
+piped_proxy_container_image: "{{ piped_proxy_container_image_registry_prefix }}1337kavin/piped-proxy:{{ piped_proxy_container_image_tag }}"
+piped_proxy_container_image_tag: latest
+piped_proxy_container_image_registry_prefix: docker.io/
+piped_proxy_container_image_force_pull: "{{ piped_proxy_container_image.endswith(':latest') }}"
+
+# The HTTP port used internally (in the container) by the proxy component
+piped_proxy_http_port: 8080
+
+piped_proxy_container_network: "{{ piped_identifier }}"
+
+piped_proxy_container_additional_networks: "{{ piped_proxy_container_additional_networks_default + piped_proxy_container_additional_networks_auto + piped_proxy_container_additional_networks_custom }}"
+piped_proxy_container_additional_networks_default: []
+piped_proxy_container_additional_networks_auto: []
+piped_proxy_container_additional_networks_custom: []
+
+# piped_proxy_container_labels_traefik_enabled controls whether labels to assist a Traefik reverse-proxy will be attached to the container.
+# See `../templates/proxy/labels.j2` for details.
+#
+# To inject your own other container labels, see `piped_proxy_container_labels_additional_labels`.
+piped_proxy_container_labels_traefik_enabled: true
+piped_proxy_container_labels_traefik_docker_network: "{{ piped_proxy_container_network }}"
+piped_proxy_container_labels_traefik_hostname: "{{ piped_proxy_hostname }}"
+# The path prefix must either be `/` or not end with a slash (e.g. `/piped`).
+piped_proxy_container_labels_traefik_path_prefix: "{{ piped_path_prefix }}"
+piped_proxy_container_labels_traefik_rule: "Host(`{{ piped_proxy_container_labels_traefik_hostname }}`)"
+piped_proxy_container_labels_traefik_entrypoints: web-secure
+piped_proxy_container_labels_traefik_tls: "{{ piped_proxy_container_labels_traefik_entrypoints != 'web' }}"
+piped_proxy_container_labels_traefik_tls_certResolver: default
+
+# Controls which additional headers to attach to all HTTP responses.
+# To add your own custom response headers, use `piped_proxy_container_labels_traefik_additional_response_headers_custom`
+piped_proxy_container_labels_traefik_additional_response_headers: "{{ piped_proxy_container_labels_traefik_additional_response_headers_auto | combine(piped_proxy_container_labels_traefik_additional_response_headers_custom) }}"
+piped_proxy_container_labels_traefik_additional_response_headers_auto: {}
+piped_proxy_container_labels_traefik_additional_response_headers_custom: {}
+
+# piped_proxy_container_labels_additional_labels contains a multiline string with additional labels to add to the container label file.
+# See `../templates/proxy/labels.j2` for details.
+#
+# Example:
+# piped_proxy_container_labels_additional_labels: |
+#   my.label=1
+#   another.label="here"
+piped_proxy_container_labels_additional_labels: ""
+
+# A list of extra arguments to pass to the container
+piped_proxy_container_extra_arguments: []
+
+# A list of additional "volumes" to mount in the container.
+piped_proxy_container_additional_volumes: []
+
+piped_proxy_systemd_required_services_list: "{{ piped_proxy_systemd_required_services_list_default + piped_proxy_systemd_required_services_list_auto + piped_proxy_systemd_required_services_list_custom }}"
+piped_proxy_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+piped_proxy_systemd_required_services_list_auto: []
+piped_proxy_systemd_required_services_list_custom: []
+
+piped_proxy_systemd_wanted_services_list: "{{ piped_proxy_systemd_wanted_services_list_default + piped_proxy_systemd_wanted_services_list_auto + piped_proxy_systemd_wanted_services_list_custom }}"
+piped_proxy_systemd_wanted_services_list_default: []
+piped_proxy_systemd_wanted_services_list_auto: []
+piped_proxy_systemd_wanted_services_list_custom: []
+
+# Proxy environment variables
+piped_proxy_environment_variables_default_env: ""
+
+piped_proxy_environment_variables_extension_env: ""
+
+piped_proxy_environment_variables_additional_env: ""
+
+piped_proxy_environment_variables_env: "{{ piped_proxy_environment_variables_default_env + piped_proxy_environment_variables_extension_env + piped_proxy_environment_variables_additional_env }}"
+
+########################################################################
+#                                                                      #
+# /proxy                                                               #
+#                                                                      #
+########################################################################
+
+########################################################################
+#                                                                      #
+# bg-helper                                                            #
+#                                                                      #
+########################################################################
+
+piped_bg_helper_enabled: true
+
+piped_bg_helper_identifier: "{{ piped_identifier }}-bg-helper"
+
+piped_bg_helper_base_path: "{{ piped_base_path }}/bg-helper"
+
+piped_bg_helper_container_image: "{{ piped_bg_helper_container_image_registry_prefix }}1337kavin/bg-helper-server:{{ piped_bg_helper_container_image_tag }}"
+piped_bg_helper_container_image_tag: latest
+piped_bg_helper_container_image_registry_prefix: docker.io/
+piped_bg_helper_container_image_force_pull: "{{ piped_bg_helper_container_image.endswith(':latest') }}"
+
+# The HTTP port used internally (in the container) by the bg-helper component
+piped_bg_helper_http_port: 3000
+
+piped_bg_helper_container_network: "{{ piped_identifier }}"
+
+piped_bg_helper_container_additional_networks: "{{ piped_bg_helper_container_additional_networks_default + piped_bg_helper_container_additional_networks_auto + piped_bg_helper_container_additional_networks_custom }}"
+piped_bg_helper_container_additional_networks_default: []
+piped_bg_helper_container_additional_networks_auto: []
+piped_bg_helper_container_additional_networks_custom: []
+
+# A list of extra arguments to pass to the container
+piped_bg_helper_container_extra_arguments: []
+
+# Controls whether the container exposes its HTTP port.
+piped_bg_helper_container_http_host_bind_port: ""
+
+# A list of additional "volumes" to mount in the container.
+piped_bg_helper_container_additional_volumes: []
+
+piped_bg_helper_systemd_required_services_list: "{{ piped_bg_helper_systemd_required_services_list_default + piped_bg_helper_systemd_required_services_list_auto + piped_bg_helper_systemd_required_services_list_custom }}"
+piped_bg_helper_systemd_required_services_list_default: "{{ [devture_systemd_docker_base_docker_service_name] if devture_systemd_docker_base_docker_service_name else [] }}"
+piped_bg_helper_systemd_required_services_list_auto: []
+piped_bg_helper_systemd_required_services_list_custom: []
+
+piped_bg_helper_systemd_wanted_services_list: "{{ piped_bg_helper_systemd_wanted_services_list_default + piped_bg_helper_systemd_wanted_services_list_auto + piped_bg_helper_systemd_wanted_services_list_custom }}"
+piped_bg_helper_systemd_wanted_services_list_default: []
+piped_bg_helper_systemd_wanted_services_list_auto: []
+piped_bg_helper_systemd_wanted_services_list_custom: []
+
+########################################################################
+#                                                                      #
+# /bg-helper                                                           #
+#                                                                      #
+########################################################################
+
+########################################################################
+#                                                                      #
+# Container Networks                                                   #
+#                                                                      #
+########################################################################
+
+# A list of all container networks that need to be created
+piped_container_networks: "{{ ([piped_identifier] if piped_identifier else []) | unique }}"
+########################################################################
+#                                                                      #
+# /Container Networks                                                  #
+#                                                                      #
+########################################################################

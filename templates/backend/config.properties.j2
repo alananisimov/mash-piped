@@ -1,0 +1,110 @@
+#jinja2: lstrip_blocks: "True"
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# The port to Listen on.
+PORT: {{ piped_backend_config_port }}
+
+# The number of workers to use for the server
+HTTP_WORKERS: {{ piped_backend_config_http_workers }}
+
+# Proxy
+PROXY_PART: {{ piped_backend_config_proxy_part }}
+
+{% if piped_backend_config_http_proxy %}
+# Outgoing HTTP Proxy
+HTTP_PROXY: {{ piped_backend_config_http_proxy }}
+{% endif %}
+
+# Captcha Parameters
+CAPTCHA_BASE_URL: {{ piped_backend_config_captcha_base_url }}
+{% if piped_backend_config_captcha_api_key %}
+CAPTCHA_API_KEY: {{ piped_backend_config_captcha_api_key }}
+{% endif %}
+
+# Public API URL
+API_URL: {{ piped_backend_config_api_url }}
+
+# Public Frontend URL
+FRONTEND_URL: {{ piped_backend_config_frontend_url }}
+
+# Enable haveibeenpwned compromised password API
+COMPROMISED_PASSWORD_CHECK: {{ piped_backend_config_compromised_password_check | lower }}
+
+# Disable Registration
+DISABLE_REGISTRATION: {{ piped_backend_config_disable_registration | lower }}
+
+# Feed Retention Time in Days
+FEED_RETENTION: {{ piped_backend_config_feed_retention }}
+
+# Disable CPU expensive timers (for nodes with low CPU, at least one node should have this disabled)
+DISABLE_TIMERS: {{ piped_backend_config_disable_timers | lower }}
+
+# RYD Proxy URL (see https://github.com/TeamPiped/RYD-Proxy)
+RYD_PROXY_URL: {{ piped_backend_config_ryd_proxy_url }}
+
+# SponsorBlock Servers(s)
+# Comma separated list of SponsorBlock Servers to use
+SPONSORBLOCK_SERVERS: {{ piped_backend_config_sponsorblock_servers }}
+
+# Disable the usage of RYD
+DISABLE_RYD: {{ piped_backend_config_disable_ryd | lower }}
+
+# Disable API server (node just runs timers if enabled)
+DISABLE_SERVER: {{ piped_backend_config_disable_server | lower }}
+
+# Disable the inclusion of LBRY streams
+DISABLE_LBRY: {{ piped_backend_config_disable_lbry | lower }}
+
+# How long should unauthenticated subscriptions last for
+SUBSCRIPTIONS_EXPIRY: {{ piped_backend_config_subscriptions_expiry }}
+
+# Send consent accepted cookie
+# This is required for certain features to work in some countries
+CONSENT_COOKIE: {{ piped_backend_config_consent_cookie | lower }}
+
+{% if piped_backend_config_sentry_dsn %}
+# Sentry DSN
+# Use Sentry to log errors and trace performance
+SENTRY_DSN: {{ piped_backend_config_sentry_dsn }}
+{% endif %}
+
+# Matrix Client Server URL
+MATRIX_SERVER: {{ piped_backend_config_matrix_server }}
+{% if piped_backend_config_matrix_token %}
+# Matrix Access Token
+# If not present, will work in anon mode
+MATRIX_TOKEN: {{ piped_backend_config_matrix_token }}
+{% endif %}
+
+{% if piped_backend_config_geo_restriction_checker_url %}
+# Geo Restriction Checker for federated bypassing of Geo Restrictions
+GEO_RESTRICTION_CHECKER_URL: {{ piped_backend_config_geo_restriction_checker_url }}
+{% endif %}
+
+# BG Helper URL for supplying PoTokens
+BG_HELPER_URL: {{ piped_backend_config_bg_helper_url }}
+
+{% if piped_backend_config_s3_endpoint %}
+# S3 Configuration Data (compatible with any provider that offers an S3 compatible API)
+S3_ENDPOINT: {{ piped_backend_config_s3_endpoint }}
+S3_ACCESS_KEY: {{ piped_backend_config_s3_access_key }}
+S3_SECRET_KEY: {{ piped_backend_config_s3_secret_key }}
+S3_BUCKET: {{ piped_backend_config_s3_bucket }}
+{% endif %}
+
+# Hibernate properties
+hibernate.connection.url: jdbc:postgresql://{{ piped_database_hostname }}:{{ piped_database_port }}/{{ piped_database_name }}
+hibernate.connection.driver_class: org.postgresql.Driver
+hibernate.dialect: org.hibernate.dialect.PostgreSQLDialect
+hibernate.connection.username: {{ piped_database_username }}
+hibernate.connection.password: {{ piped_database_password }}
+
+{% if piped_backend_config_frontend_status_page_url %}
+# Frontend configuration
+frontend.statusPageUrl: {{ piped_backend_config_frontend_status_page_url }}
+{% endif %}
+{% if piped_backend_config_frontend_donation_url %}
+frontend.donationUrl: {{ piped_backend_config_frontend_donation_url }}
+{% endif %}

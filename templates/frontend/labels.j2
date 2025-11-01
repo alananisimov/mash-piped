@@ -1,0 +1,36 @@
+#jinja2: lstrip_blocks: "True"
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+{% if piped_frontend_container_labels_traefik_enabled %}
+traefik.enable=true
+traefik.docker.network={{ piped_frontend_container_labels_traefik_docker_network }}
+
+traefik.http.routers.{{ piped_frontend_identifier }}.rule={{ piped_frontend_container_labels_traefik_rule }}
+traefik.http.routers.{{ piped_frontend_identifier }}.service={{ piped_frontend_identifier }}
+traefik.http.routers.{{ piped_frontend_identifier }}.entrypoints={{ piped_frontend_container_labels_traefik_entrypoints }}
+
+traefik.http.services.{{ piped_frontend_identifier }}.loadbalancer.server.port={{ piped_frontend_http_port }}
+
+{% if piped_frontend_container_labels_traefik_tls %}
+traefik.http.routers.{{ piped_frontend_identifier }}.tls=true
+{% if piped_frontend_container_labels_traefik_tls_certResolver %}
+traefik.http.routers.{{ piped_frontend_identifier }}.tls.certResolver={{ piped_frontend_container_labels_traefik_tls_certResolver }}
+{% endif %}
+{% endif %}
+
+{% if piped_frontend_container_labels_traefik_additional_response_headers.keys() | list | length > 0 %}
+traefik.http.middlewares.{{ piped_frontend_identifier }}-headers.headers.customResponseHeaders.{{ piped_frontend_container_labels_traefik_additional_response_headers.keys() | list | first }}={{ piped_frontend_container_labels_traefik_additional_response_headers[piped_frontend_container_labels_traefik_additional_response_headers.keys() | list | first] }}
+{% for key, value in piped_frontend_container_labels_traefik_additional_response_headers.items() %}
+{% if loop.index > 1 %}
+traefik.http.middlewares.{{ piped_frontend_identifier }}-headers.headers.customResponseHeaders.{{ key }}={{ value }}
+{% endif %}
+{% endfor %}
+
+traefik.http.routers.{{ piped_frontend_identifier }}.middlewares={{ piped_frontend_identifier }}-headers
+{% endif %}
+
+{% endif %}
+
+{{ piped_frontend_container_labels_additional_labels }}

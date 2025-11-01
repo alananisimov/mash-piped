@@ -1,0 +1,53 @@
+#jinja2: lstrip_blocks: "True"
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[Unit]
+Description=Piped Proxy
+{% for service in piped_proxy_systemd_required_services_list %}
+Requires={{ service }}
+After={{ service }}
+{% endfor %}
+{% for service in piped_proxy_systemd_wanted_services_list %}
+Wants={{ service }}
+{% endfor %}
+DefaultDependencies=no
+
+[Service]
+Type=simple
+Environment="HOME={{ devture_systemd_docker_base_systemd_unit_home_path }}"
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop --time={{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ piped_proxy_identifier }} 2>/dev/null || true'
+ExecStartPre=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} rm {{ piped_proxy_identifier }} 2>/dev/null || true'
+
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} create \
+			--rm \
+			--name={{ piped_proxy_identifier }} \
+			--log-driver=none \
+			--user={{ piped_uid }}:{{ piped_gid }} \
+			--cap-drop=ALL \
+			--network={{ piped_proxy_container_network }} \
+			--label-file={{ piped_proxy_base_path }}/labels \
+			{% for volume in piped_proxy_container_additional_volumes %}
+			--mount type={{ volume.type | default('bind') }},src={{ volume.src }},dst={{ volume.dst }}{{ (',options=' + volume.options) if (volume.options | default('')) else '' }} \
+			{% endfor %}
+			{% for arg in piped_proxy_container_extra_arguments %}
+			{{ arg }} \
+			{% endfor %}
+			{{ piped_proxy_container_image }}
+
+{% for network in piped_proxy_container_additional_networks %}
+ExecStartPre={{ devture_systemd_docker_base_host_command_docker }} network connect {{ network }} {{ piped_proxy_identifier }}
+{% endfor %}
+
+ExecStart={{ devture_systemd_docker_base_host_command_docker }} start --attach {{ piped_proxy_identifier }}
+
+ExecStop=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} stop --time={{ devture_systemd_docker_base_container_stop_grace_time_seconds }} {{ piped_proxy_identifier }} 2>/dev/null || true'
+ExecStop=-{{ devture_systemd_docker_base_host_command_sh }} -c '{{ devture_systemd_docker_base_host_command_docker }} rm {{ piped_proxy_identifier }} 2>/dev/null || true'
+
+Restart=always
+RestartSec=30
+SyslogIdentifier={{ piped_proxy_identifier }}
+
+[Install]
+WantedBy=multi-user.target

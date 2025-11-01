@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Install Piped
+  tags:
+    - setup-all
+    - setup-piped
+    - install-all
+    - install-piped
+  block:
+    - name: Validate Piped configuration
+      when: piped_enabled | bool
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/validate_config.yml"
+
+    - name: Actually install Piped
+      when: piped_enabled | bool
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/install.yml"
+
+- name: Uninstall Piped
+  tags:
+    - setup-all
+    - setup-piped
+  block:
+    # If the whole role is disabled or any of its subcomponents are disabled, run the uninstall tasks.
+    # They will check what needs to be uninstalled.
+    - name: Actually uninstall Piped
+      when: not (piped_enabled and piped_postgres_enabled and piped_backend_enabled and piped_frontend_enabled and piped_proxy_enabled and piped_bg_helper_enabled)
+      ansible.builtin.include_tasks: "{{ role_path }}/tasks/uninstall.yml"

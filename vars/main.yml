@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+# This file is intentionally kept minimal as most configuration
+# is handled in defaults/main.yml
+
+# Piped does not require any special PostgreSQL extensions or
+# additional database preparation queries

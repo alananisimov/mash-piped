@@ -1,0 +1,121 @@
+---
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Example playbook for deploying Piped using this Ansible role
+#
+# This playbook demonstrates how to set up a complete Piped instance with:
+# - Frontend (web interface)
+# - Backend (API server)
+# - Proxy (video streaming)
+# - PostgreSQL database
+# - BG Helper (for PoTokens)
+#
+# Prerequisites:
+# 1. A server with Docker installed
+# 2. Traefik reverse proxy configured and running
+# 3. DNS records for three hostnames pointing to your server:
+#    - piped.example.com (frontend)
+#    - pipedapi.example.com (backend)
+#    - pipedproxy.example.com (proxy)
+
+- name: Install Piped
+  hosts: piped_servers
+  become: true
+
+  vars:
+    ########################################################################
+    #                                                                      #
+    # Basic Configuration                                                  #
+    #                                                                      #
+    ########################################################################
+
+    piped_enabled: true
+
+    # Hostnames for the three Piped components
+    # IMPORTANT: These should be three different domains/subdomains
+    piped_frontend_hostname: piped.example.com
+    piped_backend_hostname: pipedapi.example.com
+    piped_proxy_hostname: pipedproxy.example.com
+
+    # User and group for running containers
+    # Set these to match your server's user/group
+    piped_uid: "1000"
+    piped_gid: "1000"
+
+    # Database password - CHANGE THIS!
+    piped_database_password: "change-this-to-a-strong-password"
+
+    ########################################################################
+    #                                                                      #
+    # Optional: Backend Configuration                                      #
+    #                                                                      #
+    ########################################################################
+
+    # Disable new user registration (optional)
+    # piped_backend_config_disable_registration: true
+
+    # CAPTCHA configuration (optional, but recommended)
+    # Get an API key from https://capmonster.cloud/
+    # piped_backend_config_captcha_api_key: "your-capmonster-api-key"
+
+    # External services configuration
+    # piped_backend_config_ryd_proxy_url: "https://ryd-proxy.kavin.rocks"
+    # piped_backend_config_sponsorblock_servers: "https://sponsor.ajay.app"
+
+    ########################################################################
+    #                                                                      #
+    # Optional: External PostgreSQL                                        #
+    #                                                                      #
+    ########################################################################
+
+    # If you want to use an external PostgreSQL database instead of the
+    # managed one, uncomment and configure these:
+    #
+    # piped_postgres_enabled: false
+    # piped_database_hostname: postgres.example.com
+    # piped_database_port: 5432
+    # piped_database_name: piped
+    # piped_database_username: piped
+    # piped_database_password: "your-database-password"
+
+    ########################################################################
+    #                                                                      #
+    # Optional: Traefik Configuration                                      #
+    #                                                                      #
+    ########################################################################
+
+    # Traefik network name (if different from default)
+    # piped_backend_container_additional_networks_custom:
+    #   - traefik-network
+    # piped_frontend_container_additional_networks_custom:
+    #   - traefik-network
+    # piped_proxy_container_additional_networks_custom:
+    #   - traefik-network
+
+    ########################################################################
+    #                                                                      #
+    # Dependencies Configuration                                           #
+    #                                                                      #
+    ########################################################################
+
+    # Docker configuration
+    devture_systemd_docker_base_docker_service_name: docker.service
+    devture_systemd_docker_base_systemd_path: /etc/systemd/system
+    devture_systemd_docker_base_systemd_unit_home_path: /root
+    devture_systemd_docker_base_host_command_docker: /usr/bin/docker
+    devture_systemd_docker_base_host_command_sh: /bin/sh
+    devture_systemd_docker_base_container_stop_grace_time_seconds: 10
+    devture_systemd_docker_base_ipv6_enabled: false
+    devture_systemd_docker_base_container_network_creation_method: ansible-module
+    devture_systemd_docker_base_container_networks_driver_options: {}
+    devture_systemd_docker_base_container_networks_driver_options_string: ""
+    devture_systemd_docker_base_container_image_pull_method: ansible-module
+
+    # Playbook help configuration
+    devture_playbook_help_container_retries_count: 5
+    devture_playbook_help_container_retries_delay: 10
+
+  roles:
+    - role: ansible-role-piped

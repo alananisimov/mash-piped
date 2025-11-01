@@ -1,0 +1,150 @@
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Uninstall Piped postgres if postgres disabled or Piped disabled as a whole
+  when: not piped_postgres_enabled | bool or not piped_enabled | bool
+  block:
+    - name: Check existence of Piped postgres systemd service
+      ansible.builtin.stat:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_postgres_identifier }}.service"
+      register: piped_postgres_service_stat
+
+    - name: Uninstall Piped postgres when systemd service exists
+      when: piped_postgres_service_stat.stat.exists | bool
+      block:
+        - name: Ensure Piped postgres systemd service is stopped
+          ansible.builtin.service:
+            name: "{{ piped_postgres_identifier }}.service"
+            state: stopped
+            enabled: false
+            daemon_reload: true
+
+        - name: Ensure Piped postgres systemd service does not exist
+          ansible.builtin.file:
+            path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_postgres_identifier }}.service"
+            state: absent
+
+        - name: Ensure Piped postgres base directory doesn't exist
+          ansible.builtin.file:
+            path: "{{ piped_postgres_base_path }}"
+            state: absent
+
+- name: Uninstall Piped backend if backend disabled or Piped disabled as a whole
+  when: not piped_backend_enabled | bool or not piped_enabled | bool
+  block:
+    - name: Check existence of Piped backend systemd service
+      ansible.builtin.stat:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_backend_identifier }}.service"
+      register: piped_backend_service_stat
+
+    - name: Uninstall Piped backend when systemd service exists
+      when: piped_backend_service_stat.stat.exists | bool
+      block:
+        - name: Ensure Piped backend systemd service is stopped
+          ansible.builtin.service:
+            name: "{{ piped_backend_identifier }}.service"
+            state: stopped
+            enabled: false
+            daemon_reload: true
+
+        - name: Ensure Piped backend systemd service does not exist
+          ansible.builtin.file:
+            path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_backend_identifier }}.service"
+            state: absent
+
+        - name: Ensure Piped backend base directory doesn't exist
+          ansible.builtin.file:
+            path: "{{ piped_backend_base_path }}"
+            state: absent
+
+- name: Uninstall Piped frontend if frontend disabled or Piped disabled as a whole
+  when: not piped_frontend_enabled | bool or not piped_enabled | bool
+  block:
+    - name: Check existence of Piped frontend systemd service
+      ansible.builtin.stat:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_frontend_identifier }}.service"
+      register: piped_frontend_service_stat
+
+    - name: Uninstall Piped frontend when systemd service exists
+      when: piped_frontend_service_stat.stat.exists | bool
+      block:
+        - name: Ensure Piped frontend systemd service is stopped
+          ansible.builtin.service:
+            name: "{{ piped_frontend_identifier }}.service"
+            state: stopped
+            enabled: false
+            daemon_reload: true
+
+        - name: Ensure Piped frontend systemd service does not exist
+          ansible.builtin.file:
+            path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_frontend_identifier }}.service"
+            state: absent
+
+        - name: Ensure Piped frontend base directory doesn't exist
+          ansible.builtin.file:
+            path: "{{ piped_frontend_base_path }}"
+            state: absent
+
+- name: Uninstall Piped proxy if proxy disabled or Piped disabled as a whole
+  when: not piped_proxy_enabled | bool or not piped_enabled | bool
+  block:
+    - name: Check existence of Piped proxy systemd service
+      ansible.builtin.stat:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_proxy_identifier }}.service"
+      register: piped_proxy_service_stat
+
+    - name: Uninstall Piped proxy when systemd service exists
+      when: piped_proxy_service_stat.stat.exists | bool
+      block:
+        - name: Ensure Piped proxy systemd service is stopped
+          ansible.builtin.service:
+            name: "{{ piped_proxy_identifier }}.service"
+            state: stopped
+            enabled: false
+            daemon_reload: true
+
+        - name: Ensure Piped proxy systemd service does not exist
+          ansible.builtin.file:
+            path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_proxy_identifier }}.service"
+            state: absent
+
+        - name: Ensure Piped proxy base directory doesn't exist
+          ansible.builtin.file:
+            path: "{{ piped_proxy_base_path }}"
+            state: absent
+
+- name: Uninstall Piped bg-helper if bg-helper disabled or Piped disabled as a whole
+  when: not piped_bg_helper_enabled | bool or not piped_enabled | bool
+  block:
+    - name: Check existence of Piped bg-helper systemd service
+      ansible.builtin.stat:
+        path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_bg_helper_identifier }}.service"
+      register: piped_bg_helper_service_stat
+
+    - name: Uninstall Piped bg-helper when systemd service exists
+      when: piped_bg_helper_service_stat.stat.exists | bool
+      block:
+        - name: Ensure Piped bg-helper systemd service is stopped
+          ansible.builtin.service:
+            name: "{{ piped_bg_helper_identifier }}.service"
+            state: stopped
+            enabled: false
+            daemon_reload: true
+
+        - name: Ensure Piped bg-helper systemd service does not exist
+          ansible.builtin.file:
+            path: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_bg_helper_identifier }}.service"
+            state: absent
+
+        - name: Ensure Piped bg-helper base directory doesn't exist
+          ansible.builtin.file:
+            path: "{{ piped_bg_helper_base_path }}"
+            state: absent
+
+- name: Ensure Piped base directory doesn't exist
+  when: not piped_enabled | bool
+  ansible.builtin.file:
+    path: "{{ piped_base_path }}"
+    state: absent

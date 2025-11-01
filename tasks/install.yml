@@ -1,0 +1,149 @@
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Ensure Piped paths exist
+  when: item.when | bool
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "0750"
+    owner: "{{ piped_uid }}"
+    group: "{{ piped_gid }}"
+  with_items:
+    - path: "{{ piped_base_path }}"
+      when: true
+    - path: "{{ piped_postgres_base_path }}"
+      when: "{{ piped_postgres_enabled }}"
+    - path: "{{ piped_postgres_data_path }}"
+      when: "{{ piped_postgres_enabled }}"
+    - path: "{{ piped_backend_base_path }}"
+      when: "{{ piped_backend_enabled }}"
+    - path: "{{ piped_backend_config_path }}"
+      when: "{{ piped_backend_enabled }}"
+    - path: "{{ piped_frontend_base_path }}"
+      when: "{{ piped_frontend_enabled }}"
+    - path: "{{ piped_proxy_base_path }}"
+      when: "{{ piped_proxy_enabled }}"
+    - path: "{{ piped_bg_helper_base_path }}"
+      when: "{{ piped_bg_helper_enabled }}"
+
+- name: Ensure Piped support files installed
+  when: item.when | bool
+  ansible.builtin.template:
+    src: "{{ role_path }}/{{ item.src }}"
+    dest: "{{ item.dst }}"
+    mode: "0640"
+    owner: "{{ piped_uid }}"
+    group: "{{ piped_gid }}"
+  with_items:
+    - src: templates/postgres/env.j2
+      dst: "{{ piped_postgres_base_path }}/env"
+      when: "{{ piped_postgres_enabled }}"
+    - src: templates/backend/config.properties.j2
+      dst: "{{ piped_backend_config_path }}/config.properties"
+      when: "{{ piped_backend_enabled }}"
+    - src: templates/backend/labels.j2
+      dst: "{{ piped_backend_base_path }}/labels"
+      when: "{{ piped_backend_enabled }}"
+    - src: templates/frontend/labels.j2
+      dst: "{{ piped_frontend_base_path }}/labels"
+      when: "{{ piped_frontend_enabled }}"
+    - src: templates/proxy/labels.j2
+      dst: "{{ piped_proxy_base_path }}/labels"
+      when: "{{ piped_proxy_enabled }}"
+
+- name: Ensure Piped container images are pulled via community.docker.docker_image
+  when: devture_systemd_docker_base_container_image_pull_method == 'ansible-module' and item.when
+  community.docker.docker_image:
+    name: "{{ item.image }}"
+    source: "{{ 'pull' if ansible_version.major > 2 or ansible_version.minor > 7 else omit }}"
+    force_source: "{{ item.force_pull if ansible_version.major > 2 or ansible_version.minor >= 8 else omit }}"
+    force: "{{ omit if ansible_version.major > 2 or ansible_version.minor >= 8 else item.force_pull }}"
+  register: image_pull_result
+  retries: "{{ devture_playbook_help_container_retries_count }}"
+  delay: "{{ devture_playbook_help_container_retries_delay }}"
+  until: image_pull_result is not failed
+  with_items:
+    - image: "{{ piped_postgres_container_image }}"
+      force_pull: "{{ piped_postgres_container_image_force_pull }}"
+      when: "{{ piped_postgres_enabled }}"
+    - image: "{{ piped_backend_container_image }}"
+      force_pull: "{{ piped_backend_container_image_force_pull }}"
+      when: "{{ piped_backend_enabled }}"
+    - image: "{{ piped_frontend_container_image }}"
+      force_pull: "{{ piped_frontend_container_image_force_pull }}"
+      when: "{{ piped_frontend_enabled }}"
+    - image: "{{ piped_proxy_container_image }}"
+      force_pull: "{{ piped_proxy_container_image_force_pull }}"
+      when: "{{ piped_proxy_enabled }}"
+    - image: "{{ piped_bg_helper_container_image }}"
+      force_pull: "{{ piped_bg_helper_container_image_force_pull }}"
+      when: "{{ piped_bg_helper_enabled }}"
+
+- name: Ensure Piped container images are pulled via command
+  when: devture_systemd_docker_base_container_image_pull_method == 'command' and item.when
+  ansible.builtin.command:
+    cmd: "{{ devture_systemd_docker_base_host_command_docker }} pull {{ item.image }}"
+  register: image_pull_result
+  retries: "{{ devture_playbook_help_container_retries_count }}"
+  delay: "{{ devture_playbook_help_container_retries_delay }}"
+  until: image_pull_result is not failed
+  changed_when: "'Downloaded newer image' in image_pull_result.stdout"
+  with_items:
+    - image: "{{ piped_postgres_container_image }}"
+      when: "{{ piped_postgres_enabled }}"
+    - image: "{{ piped_backend_container_image }}"
+      when: "{{ piped_backend_enabled }}"
+    - image: "{{ piped_frontend_container_image }}"
+      when: "{{ piped_frontend_enabled }}"
+    - image: "{{ piped_proxy_container_image }}"
+      when: "{{ piped_proxy_enabled }}"
+    - image: "{{ piped_bg_helper_container_image }}"
+      when: "{{ piped_bg_helper_enabled }}"
+
+- name: Ensure Piped container networks are created via community.docker.docker_network
+  when: devture_systemd_docker_base_container_network_creation_method == 'ansible-module'
+  community.general.docker_network:
+    enable_ipv6: "{{ devture_systemd_docker_base_ipv6_enabled }}"
+    name: "{{ item }}"
+    driver: bridge
+    driver_options: "{{ devture_systemd_docker_base_container_networks_driver_options }}"
+  with_items: "{{ piped_container_networks }}"
+
+- name: Ensure Piped container networks are created via ansible.builtin.command
+  when: devture_systemd_docker_base_container_network_creation_method == 'command'
+  ansible.builtin.command:
+    cmd: >-
+      {{ devture_systemd_docker_base_host_command_docker }} network create
+      {% if devture_systemd_docker_base_ipv6_enabled %}--ipv6{% endif %}
+      {{ devture_systemd_docker_base_container_networks_driver_options_string }}
+      {{ item }}
+  register: network_creation_result
+  changed_when: network_creation_result.rc == 0
+  failed_when: network_creation_result.rc != 0 and 'already exists' not in network_creation_result.stderr
+  with_items: "{{ piped_container_networks }}"
+
+- name: Ensure Piped systemd services are present
+  when: item.when
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  with_items:
+    - src: "{{ role_path }}/templates/postgres/piped-postgres.service.j2"
+      dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_postgres_identifier }}.service"
+      when: "{{ piped_postgres_enabled }}"
+    - src: "{{ role_path }}/templates/backend/piped-backend.service.j2"
+      dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_backend_identifier }}.service"
+      when: "{{ piped_backend_enabled }}"
+    - src: "{{ role_path }}/templates/frontend/piped-frontend.service.j2"
+      dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_frontend_identifier }}.service"
+      when: "{{ piped_frontend_enabled }}"
+    - src: "{{ role_path }}/templates/proxy/piped-proxy.service.j2"
+      dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_proxy_identifier }}.service"
+      when: "{{ piped_proxy_enabled }}"
+    - src: "{{ role_path }}/templates/bg-helper/piped-bg-helper.service.j2"
+      dest: "{{ devture_systemd_docker_base_systemd_path }}/{{ piped_bg_helper_identifier }}.service"
+      when: "{{ piped_bg_helper_enabled }}"

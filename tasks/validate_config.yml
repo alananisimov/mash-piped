@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2025 MASH project contributors
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Fail if required Piped settings not defined
+  ansible.builtin.fail:
+    msg: >
+      You need to define a required configuration setting (`{{ item.name }}`).
+  when: "item.when and lookup('vars', item.name, default='') | string | length == 0"
+  with_items:
+    - name: piped_uid
+      when: true
+    - name: piped_gid
+      when: true
+    - name: piped_frontend_hostname
+      when: "{{ piped_frontend_enabled }}"
+    - name: piped_backend_hostname
+      when: "{{ piped_backend_enabled }}"
+    - name: piped_proxy_hostname
+      when: "{{ piped_proxy_enabled }}"
+    - name: piped_database_hostname
+      when: "{{ piped_backend_enabled and not piped_postgres_enabled }}"
+    - name: piped_database_password
+      when: "{{ piped_backend_enabled or piped_postgres_enabled }}"
+    - name: piped_identifier
+      when: true
+
+- name: Validate Piped backend-related configuration when backend enabled
+  when: piped_backend_enabled | bool
+  block:
+    - name: Validate Piped backend Traefik labels-related configuration when Traefik labels enabled
+      when: piped_backend_container_labels_traefik_enabled | bool
+      block:
+        - name: Fail if required Piped backend Traefik settings not defined
+          ansible.builtin.fail:
+            msg: >-
+              You need to define a required configuration setting (`{{ item }}`).
+          when: "lookup('vars', item, default='') | string | length == 0"
+          with_items:
+            - piped_backend_container_labels_traefik_hostname
+            - piped_backend_container_labels_traefik_path_prefix
+
+- name: Validate Piped frontend-related configuration when frontend enabled
+  when: piped_frontend_enabled | bool
+  block:
+    - name: Validate Piped frontend Traefik labels-related configuration when Traefik labels enabled
+      when: piped_frontend_container_labels_traefik_enabled | bool
+      block:
+        - name: Fail if required Piped frontend Traefik settings not defined
+          ansible.builtin.fail:
+            msg: >-
+              You need to define a required configuration setting (`{{ item }}`).
+          when: "lookup('vars', item, default='') | string | length == 0"
+          with_items:
+            - piped_frontend_container_labels_traefik_hostname
+            - piped_frontend_container_labels_traefik_path_prefix
+
+- name: Validate Piped proxy-related configuration when proxy enabled
+  when: piped_proxy_enabled | bool
+  block:
+    - name: Validate Piped proxy Traefik labels-related configuration when Traefik labels enabled
+      when: piped_proxy_container_labels_traefik_enabled | bool
+      block:
+        - name: Fail if required Piped proxy Traefik settings not defined
+          ansible.builtin.fail:
+            msg: >-
+              You need to define a required configuration setting (`{{ item }}`).
+          when: "lookup('vars', item, default='') | string | length == 0"
+          with_items:
+            - piped_proxy_container_labels_traefik_hostname
+            - piped_proxy_container_labels_traefik_path_prefix
+
+- name: Validate Piped database configuration
+  when: piped_backend_enabled | bool
+  block:
+    - name: Fail if external database is used but hostname is not defined
+      ansible.builtin.fail:
+        msg: >-
+          You need to define piped_database_hostname when using an external database (piped_postgres_enabled is false).
+      when: "not piped_postgres_enabled and piped_database_hostname | string | length == 0"
+
+    - name: Fail if database password is not defined
+      ansible.builtin.fail:
+        msg: >-
+          You need to define piped_database_password for database security.
+      when: "piped_database_password | string | length == 0"
